@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuse pushes whose commits contain private information or a private e-mail.
+exec python3 "$(git rev-parse --show-toplevel)/tools/privacy_check.py" --pre-push "$@"

@@ -1,0 +1,33 @@
+# Strict Tailnet identity. Only tailscaled and nginx should be able to reach
+# this Unix socket. Its parent must be a private directory (mode 0700).
+# Keep the Jellyfin backend private too. See docs/plugin-installation.md.
+map $http_upgrade $jme_tailnet_connection {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen unix:/run/jme-tailnet/jellyfin.sock;
+    server_name _;
+
+    access_log off;
+    client_max_body_size 16m;
+    location / {
+        proxy_pass http://127.0.0.1:8096;
+        proxy_http_version 1.1;
+        # Substitute the exact Serve hostname (and port for nonstandard HTTPS).
+        proxy_set_header Host jellyfin.example.invalid;
+        proxy_set_header X-Forwarded-Host jellyfin.example.invalid;
+        proxy_set_header X-Forwarded-Proto https;
+        # Serve replaces X-Forwarded-For using the connected peer's address.
+        proxy_set_header X-Forwarded-For $http_x_forwarded_for;
+        proxy_set_header Forwarded "";
+        proxy_set_header Tailscale-User-Login $http_tailscale_user_login;
+        proxy_set_header Tailscale-User-Name "";
+        proxy_set_header Tailscale-User-Profile-Pic "";
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $jme_tailnet_connection;
+        # Root-readable file containing one proxy_set_header directive.
+        include /etc/nginx/private/jme-tailnet-key.conf;
+    }
+}

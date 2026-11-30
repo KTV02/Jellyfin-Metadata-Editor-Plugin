@@ -1,0 +1,20 @@
+[
+  {
+    "guid": "b25fe03d-875b-4cb3-83de-b4b026207a65",
+    "name": "Metadata Editor",
+    "description": "Scoped metadata editing and review for Jellyfin users.",
+    "overview": "Scoped metadata editing and review for Jellyfin users.",
+    "owner": "Jellyfin Metadata Editor",
+    "category": "Metadata",
+    "versions": [
+      {
+        "version": "1.0.1.0",
+        "targetAbi": "12.2.0.0",
+        "timestamp": "2026-11-29T00:00:00Z",
+        "sourceUrl": "https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/download/plugin-v1.0.1.0/metadata-editor_1.0.1.0.zip",
+        "checksum": "e2194637dd21dc29d0b63d98534fde62",
+        "changelog": "Bounded provider and metadata operations, access policy migration, and offline recovery."
+      }
+    ]
+  }
+]

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Metadata Editor</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar" id="topbar" hidden>
+    <a class="brand" href="#/">
+      <img src="icon.svg" alt="" width="28" height="28">
+      <span>Metadata Editor</span>
+    </a>
+    <form class="search" id="search-form" role="search">
+      <input id="search-input" type="search" placeholder="Search movies, shows, episodes" maxlength="100" autocomplete="off" aria-label="Search">
+    </form>
+    <nav class="nav">
+      <a href="#/history" id="nav-history">History</a>
+      <a href="#/requests" id="nav-requests">Requests <span class="badge" id="request-count" hidden></span></a>
+      <span class="who" id="who"></span>
+      <button type="button" class="btn ghost" id="logout">Sign out</button>
+    </nav>
+  </header>
+  <main id="main" class="main" aria-live="polite"></main>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="dialog" class="dialog"></dialog>
+  <noscript>This application needs JavaScript.</noscript>
+</body>
+</html>

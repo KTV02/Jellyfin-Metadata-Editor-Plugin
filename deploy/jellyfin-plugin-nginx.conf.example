@@ -1,0 +1,30 @@
+# Adapt this server block in nginx's http context. Keep the backend private.
+# Replace the hostname, certificate paths, and Jellyfin address.
+map $http_upgrade $jme_jellyfin_connection {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 443 ssl;
+    server_name jellyfin.example.org;
+
+    ssl_certificate     /etc/nginx/certs/jellyfin.example.org-chain.pem;
+    ssl_certificate_key /etc/nginx/certs/jellyfin.example.org-key.pem;
+    client_max_body_size 16m;
+
+    location / {
+        # No URI after the port. Preserve Jellyfin's Base URL, when set.
+        proxy_pass http://127.0.0.1:8096;
+        proxy_http_version 1.1;
+        proxy_set_header Host jellyfin.example.org;
+        proxy_set_header X-Forwarded-Host jellyfin.example.org;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header Forwarded "";
+        proxy_set_header Tailscale-User-Login "";
+        proxy_set_header X-JME-Tailnet-Proxy "";
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $jme_jellyfin_connection;
+    }
+}

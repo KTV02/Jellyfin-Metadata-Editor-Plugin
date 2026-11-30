@@ -1,0 +1,35 @@
+# Local deployment settings and state: never commit these.
+.env
+.env.*
+!.env.example
+compose.local.yaml
+compose.override.yaml
+data/
+secrets/
+.privacy-denylist
+*.sqlite3
+*.db
+creds*.json
+bodies*.bin
+
+# Python and tooling
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editors and OS files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Plugin SDK and local packaging output
+plugin/bin/
+plugin/obj/
+plugin/dist/
+tests/plugin/provider/bin/
+tests/plugin/provider/obj/

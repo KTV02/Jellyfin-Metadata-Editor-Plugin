@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.404"
+      - name: Check privacy
+        run: |
+          python3 tools/privacy_check.py --tree HEAD
+          python3 tools/privacy_check.py --history
+      - name: Run standalone and migration regression tests
+        run: |
+          PYTHONPATH=app python3 -m unittest discover -s tests -v
+          python3 -m unittest discover -s tests/plugin -p 'test_*.py' -v
+      - name: Build plugin and synthetic fixture provider
+        run: |
+          python3 plugin/package.py
+          dotnet build tests/plugin/provider/FixtureProvider.csproj -c Release

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Metadata Editor administration</title>
+  <link rel="stylesheet" href="../app.css">
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <main class="main">
+    <h1>Metadata Editor administration</h1>
+    <p id="status" role="status"></p>
+    <section id="controls" hidden>
+      <p>Copy this link for users with grants. <a id="editor-link" href="../">Open Metadata Editor</a></p>
+      <form id="settings" class="panel form">
+        <h2 class="full">Editor access and review</h2>
+        <p class="full">Choose how users reach the editor, then save a grant for each Jellyfin user who needs access.</p>
+        <label class="field"><span><input id="enabled" type="checkbox"> Enable editor sign-in and editing</span></label>
+        <label class="field">Editor HTTPS origin <input id="origin" type="url" placeholder="https://jellyfin.example.org"><small>Enter the scheme, host and port. Leave the Jellyfin path out.</small></label>
+        <label class="field">Sign-in policy <select id="identity"><option value="password">Jellyfin credentials over HTTPS</option><option value="tailnet">Jellyfin credentials and verified Tailnet identity</option></select>
+          <small id="gateway"></small></label>
+        <label class="field">Operations that editors must submit for review <select id="operations" multiple></select>
+          <small>Provider operations always require review for editors. Reviewers can apply changes directly.</small></label>
+        <details class="full">
+          <summary>Advanced settings</summary>
+          <div class="form" id="advanced"></div>
+        </details>
+        <div class="actions full"><button class="btn" type="submit">Save settings</button></div>
+      </form>
+      <form id="grant" class="panel form">
+        <h2 class="full">User grants</h2>
+        <label class="field">Jellyfin user <select id="user" required></select></label>
+        <label class="field">Role <select id="role"><option>viewer</option><option>editor</option><option>reviewer</option></select>
+          <small id="role-help"></small></label>
+        <label class="field">Libraries <select id="libraries" multiple></select>
+          <small>No selection allows every supported library the user can currently see in Jellyfin.</small></label>
+        <label class="field">Tailnet logins <input id="tailnet"><small>Separate logins with commas. Grants with these bindings can sign in only in verified Tailnet identity mode.</small></label>
+        <label class="field">Note <input id="note" maxlength="500"></label>
+        <label class="field"><span><input id="review" type="checkbox"> Require review for all changes by this editor</span></label>
+        <label class="field full" id="confirm-grant" hidden><span><input id="confirm-policy" type="checkbox"> I have checked the current ingress and review settings and confirmed this imported grant’s role, libraries and identity bindings.</span></label>
+        <div class="actions full"><button class="btn ghost" type="button" id="revoke">Revoke</button><button class="btn" type="submit">Save grant</button></div>
+      </form>
+      <section class="panel">
+        <h2>Audit and retention</h2>
+        <div class="row">
+          <label>Category <select id="category"><option>admin</option><option>security</option><option>change</option></select></label>
+          <button class="btn ghost" type="button" id="audit">Show audit</button>
+          <button class="btn ghost" type="button" id="verify">Verify chain</button>
+          <button class="btn danger" type="button" id="purge">Purge expired state</button>
+        </div>
+        <pre id="result"></pre>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

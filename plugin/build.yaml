@@ -1,0 +1,13 @@
+---
+name: "Metadata Editor"
+guid: "b25fe03d-875b-4cb3-83de-b4b026207a65"
+version: "1.0.1.0"
+targetAbi: "12.2.0.0"
+framework: "net10.0"
+owner: "Jellyfin Metadata Editor"
+description: "Scoped metadata editing and review for Jellyfin users."
+overview: "Scoped metadata editing and review."
+category: "Metadata"
+artifacts:
+  - "Jellyfin.Plugin.MetadataEditor.dll"
+changelog: "Bounded provider and metadata operations, access policy migration, and offline recovery."
