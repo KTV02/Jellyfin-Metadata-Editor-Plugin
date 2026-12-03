@@ -3,12 +3,21 @@
     <div class="content-primary">
       <h2>Metadata Editor</h2>
       <p>Lets ordinary Jellyfin users edit metadata in the libraries you grant them. This setup check looks at your server and this connection, and fixes what it can.</p>
+      <section class="jme-share" aria-labelledby="jme-share-title" hidden>
+        <h3 id="jme-share-title">Share the editor link</h3>
+        <p id="jme-share-help"></p>
+        <input id="jme-editor-address" class="emby-input" type="url" aria-label="Editor address" aria-describedby="jme-share-help" readonly style="box-sizing:border-box;width:100%">
+        <div>
+          <button is="emby-button" type="button" class="raised button-submit emby-button jme-copy">Copy link</button>
+          <a is="emby-linkbutton" class="raised emby-button jme-editor" href="../MetadataEditor/" target="_blank" rel="noopener noreferrer">Open user editor</a>
+        </div>
+        <p class="jme-copy-feedback" role="status"></p>
+      </section>
       <div class="jme-setup" role="status" aria-live="polite">
         <p class="jme-loading">Checking setup…</p>
       </div>
       <div class="jme-links" style="margin-top:2em">
         <a is="emby-linkbutton" class="raised button-submit block emby-button jme-admin" href="../MetadataEditor/Administration/" target="_blank" rel="noopener noreferrer">Manage editor access and state</a>
-        <a is="emby-linkbutton" class="raised block emby-button jme-editor" href="../MetadataEditor/" target="_blank" rel="noopener noreferrer">Open user editor</a>
         <button is="emby-button" type="button" class="raised block emby-button jme-recheck">Check again</button>
       </div>
     </div>

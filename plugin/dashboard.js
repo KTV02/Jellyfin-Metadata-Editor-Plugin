@@ -151,14 +151,38 @@ function editorSteps(report) {
       `Editor sign-in only accepts ${report.publicOrigin}, but you are using ${report.origin}. Open the editor at ${report.publicOrigin}, or clear or change Editor HTTPS origin under Manage editor access and state.`));
   if (report.grants === 0)
     steps.push(step("info", "No one has editor access yet",
-      "Open Manage editor access and state, choose a Jellyfin user under User grants, select a role and libraries, and save."));
+      "Open Manage editor access and state, choose a Jellyfin user under User access, select a role and libraries, and save."));
   else
     steps.push(step("ok", "Editor access", `${report.grants} user grant${report.grants === 1 ? "" : "s"} configured.`));
   return steps;
 }
 
+function showEditorLink(view, report) {
+  if (!report.supported || !report.https || location.protocol !== "https:") return;
+  const editor = new URL("../MetadataEditor/", location.href);
+  if (report.publicOrigin) {
+    let origin;
+    try {
+      origin = new URL(report.publicOrigin);
+    } catch {
+      return;
+    }
+    if (origin.protocol !== "https:" || origin.origin !== report.publicOrigin) return;
+    editor.hostname = origin.hostname;
+    editor.port = origin.port;
+  }
+  view.querySelector("#jme-editor-address").value = editor.href;
+  view.querySelector(".jme-editor").href = editor.href;
+  view.querySelector("#jme-share-help").textContent = report.requireTailnetIdentity
+    ? "Users need an editor grant and a matching Tailnet login."
+    : "Share this address with users who have an editor grant.";
+  view.querySelector(".jme-share").hidden = false;
+}
+
 async function check(view) {
   const target = view.querySelector(".jme-setup");
+  view.querySelector(".jme-share").hidden = true;
+  view.querySelector(".jme-copy-feedback").textContent = "";
   target.replaceChildren(element("p", "Checking setup…"));
   let report;
   try {
@@ -179,10 +203,23 @@ async function check(view) {
   if (report.supported) steps.push(...editorSteps(report));
   const ready = report.https && report.supported && report.enabled;
   view.querySelector(".jme-admin").classList.toggle("button-submit", ready);
+  showEditorLink(view, report);
   target.replaceChildren(...steps, element("p", `Plugin ${report.plugin} · Jellyfin ${report.server}`));
 }
 
 export default function (view) {
+  view.querySelector(".jme-copy").addEventListener("click", async () => {
+    const address = view.querySelector("#jme-editor-address");
+    const feedback = view.querySelector(".jme-copy-feedback");
+    try {
+      await navigator.clipboard.writeText(address.value);
+      feedback.textContent = "Editor link copied.";
+    } catch {
+      address.focus();
+      address.select();
+      feedback.textContent = "Editor link selected. Copy it using your browser.";
+    }
+  });
   view.querySelector(".jme-recheck").addEventListener("click", () => check(view));
   view.addEventListener("viewshow", () => check(view));
 }

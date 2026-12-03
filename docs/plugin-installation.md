@@ -77,6 +77,8 @@ For a container started with `docker run`, set `container` to its name and use `
 
 ## Set up sign-in and grants
 
+Once the Jellyfin plugin settings report **HTTPS works**, the **Share the editor link** section shows the full editor URL. Use **Copy link** to share it with granted users. The address uses the configured Editor HTTPS origin when set and includes the Jellyfin Base URL.
+
 Use Jellyfin Web over HTTPS, with a certificate the browser trusts. Sign in as a current server administrator on that origin. In the plugin administration page:
 
 1. Open **Settings** to choose your sign-in policy. Use **Jellyfin credentials over HTTPS** for direct LAN, a normal reverse proxy, or Tailscale used as transport only. Use **verified Tailnet identity** after configuring the private gateway below.

@@ -183,8 +183,39 @@ try {
     throw new Error(error.message + " (" + reason + ")");
   }
   assert.ok(await evaluate('document.querySelector(".jme-setup").textContent.includes("user grant")'));
+  const sharedAddress = () => evaluate('document.querySelector("#jme-editor-address").value');
+  await seen(".jme-share:not([hidden])", "shareable editor link");
+  assert.equal(await sharedAddress(), fixture.url);
+  assert.equal(await evaluate('document.querySelector(".jme-editor").href'), fixture.url);
+  await send("Browser.grantPermissions", {
+    origin: new URL(fixture.url).origin,
+    permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"]
+  });
+  await click(".jme-copy");
+  await waitFor(() => evaluate('document.querySelector(".jme-copy-feedback").textContent === "Editor link copied."'), "copied editor link");
+  assert.equal(await evaluate("navigator.clipboard.readText()"), fixture.url);
+
+  const setPublicOrigin = origin => evaluate(`(async () => {
+    const root = ${JSON.stringify(fixture.url + "admin/")};
+    const headers = {
+      Authorization: ${JSON.stringify(`MediaBrowser Client="Fixture", Device="Fixture", DeviceId="fixture-ui", Version="1", Token="${fixture.admin}"`)},
+      "X-Requested-With": "jme", "Content-Type": "application/json"
+    };
+    const { settings } = await fetch(root + "state", { headers }).then(response => response.json());
+    const response = await fetch(root + "settings", {
+      method: "POST", headers, body: JSON.stringify({ ...settings, publicOrigin: ${JSON.stringify(origin)} })
+    });
+    return response.status;
+  })()`);
+  const configuredOrigin = "https://editor.example.invalid:8443";
+  const configuredAddress = configuredOrigin + new URL(fixture.url).pathname;
+  assert.equal(await setPublicOrigin(configuredOrigin), 200);
+  await click(".jme-recheck");
+  await waitFor(async () => await sharedAddress() === configuredAddress, "configured editor address");
+  assert.equal(await evaluate('document.querySelector(".jme-editor").href'), configuredAddress);
+  assert.equal(await setPublicOrigin(""), 200);
   websocket.close();
-  console.log("PASS Chromium editor, responsive administration, scoped grant and revocation, settings, audit log and dashboard setup check");
+  console.log("PASS Chromium editor, responsive administration, scoped grant and revocation, settings, audit log, dashboard setup and editor link copying");
 } finally {
   processBrowser.kill();
 }

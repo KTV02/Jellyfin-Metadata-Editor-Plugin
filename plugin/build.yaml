@@ -1,7 +1,7 @@
 ---
 name: "Metadata Editor"
 guid: "b25fe03d-875b-4cb3-83de-b4b026207a65"
-version: "1.0.3.0"
+version: "1.0.4.0"
 targetAbi: "12.2.0.0"
 framework: "net10.0"
 owner: "Jellyfin Metadata Editor"
@@ -10,4 +10,4 @@ overview: "Let Jellyfin users edit metadata in the libraries you choose, with re
 category: "Metadata"
 artifacts:
   - "Jellyfin.Plugin.MetadataEditor.dll"
-changelog: "Redesigned administration with searchable users, clearer roles and library grants, grouped settings, and a readable audit log."
+changelog: "Show the shareable editor address and a Copy link button directly in Jellyfin plugin settings."

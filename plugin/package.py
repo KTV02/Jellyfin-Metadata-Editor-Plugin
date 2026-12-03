@@ -22,9 +22,7 @@ DESCRIPTION = (
     "Edits are audited, can require review and can be reverted. Requires Jellyfin 12.2 on Linux and HTTPS. "
     "Restart Jellyfin after installing or updating, then open the plugin's settings page: its setup check "
     "detects HTTPS and reverse proxy problems and fixes the common ones for you.")
-CHANGELOG = (
-    "Redesigned administration with searchable users, clearer roles and library grants, grouped settings, "
-    "and a readable audit log.")
+CHANGELOG = "Show the shareable editor address and a Copy link button directly in Jellyfin plugin settings."
 TIMESTAMP = "2026-12-03T00:00:00Z"
 ZIP_DATE = (2026, 12, 3, 0, 0, 0)
 
