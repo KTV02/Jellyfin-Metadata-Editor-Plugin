@@ -23,9 +23,8 @@ DESCRIPTION = (
     "Restart Jellyfin after installing or updating, then open the plugin's settings page: its setup check "
     "detects HTTPS and reverse proxy problems and fixes the common ones for you.")
 CHANGELOG = (
-    "Setup check on the plugin settings page that detects HTTP, HTTPS and reverse proxy problems, "
-    "offers to trust the proxy and restart Jellyfin, and lists the remaining steps. "
-    "Readable HTTPS notice instead of a JSON error. Catalog icon.")
+    "Redesigned administration with searchable users, clearer roles and library grants, grouped settings, "
+    "and a readable audit log.")
 TIMESTAMP = "2026-12-03T00:00:00Z"
 ZIP_DATE = (2026, 12, 3, 0, 0, 0)
 

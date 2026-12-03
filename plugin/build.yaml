@@ -1,7 +1,7 @@
 ---
 name: "Metadata Editor"
 guid: "b25fe03d-875b-4cb3-83de-b4b026207a65"
-version: "1.0.2.0"
+version: "1.0.3.0"
 targetAbi: "12.2.0.0"
 framework: "net10.0"
 owner: "Jellyfin Metadata Editor"
@@ -10,4 +10,4 @@ overview: "Let Jellyfin users edit metadata in the libraries you choose, with re
 category: "Metadata"
 artifacts:
   - "Jellyfin.Plugin.MetadataEditor.dll"
-changelog: "Setup check on the plugin settings page that detects HTTP, HTTPS and reverse proxy problems, offers to trust the proxy and restart Jellyfin, and lists the remaining steps. Readable HTTPS notice instead of a JSON error. Catalog icon."
+changelog: "Redesigned administration with searchable users, clearer roles and library grants, grouped settings, and a readable audit log."

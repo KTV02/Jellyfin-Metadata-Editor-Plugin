@@ -286,7 +286,7 @@ class Fixture:
         self.editor("GET", "/healthz?deep=1")
         index, _ = self.call("GET", editor_base)
         assert b'src="app.js"' in index and b'href="app.css"' in index
-        for asset in ("app.js", "app.css", "icon.svg", "Administration/", "Administration/admin.js"):
+        for asset in ("app.js", "app.css", "icon.svg", "Administration/", "Administration/admin.js", "Administration/admin.css"):
             _, headers = self.call("GET", editor_base + asset)
             assert headers.get("Content-Security-Policy", "").startswith("default-src 'none'")
         self.call("GET", self.prefix, status=302)

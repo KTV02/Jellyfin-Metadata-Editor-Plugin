@@ -61,6 +61,10 @@ public sealed class EditorController(IServiceProvider services) : ControllerBase
     [HttpGet("Administration/admin.js")]
     public IActionResult AdminScript() => Asset("admin.js", "text/javascript");
 
+    [AllowAnonymous]
+    [HttpGet("Administration/admin.css")]
+    public IActionResult AdminStyles() => Asset("admin.css", "text/css");
+
     // Browsers navigating here over plain HTTP get a readable explanation and
     // a link to the setup check on the plugin's Jellyfin dashboard page.
     private ContentResult? HttpsRequiredPage()

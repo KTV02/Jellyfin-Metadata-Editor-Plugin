@@ -3,55 +3,227 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title>Metadata Editor administration</title>
-  <link rel="stylesheet" href="../app.css">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="admin.css">
   <script src="admin.js" defer></script>
 </head>
 <body>
-  <main class="main">
-    <h1>Metadata Editor administration</h1>
-    <p id="status" role="status"></p>
-    <section id="controls" hidden>
-      <p>Copy this link for users with grants. <a id="editor-link" href="../">Open Metadata Editor</a></p>
-      <form id="settings" class="panel form">
-        <h2 class="full">Editor access and review</h2>
-        <p class="full">Choose how users reach the editor, then save a grant for each Jellyfin user who needs access.</p>
-        <label class="field"><span><input id="enabled" type="checkbox"> Enable editor sign-in and editing</span></label>
-        <label class="field">Editor HTTPS origin <input id="origin" type="url" placeholder="https://jellyfin.example.org"><small>Enter the scheme, host and port. Leave the Jellyfin path out.</small></label>
-        <label class="field">Sign-in policy <select id="identity"><option value="password">Jellyfin credentials over HTTPS</option><option value="tailnet">Jellyfin credentials and verified Tailnet identity</option></select>
-          <small id="gateway"></small></label>
-        <label class="field">Operations that editors must submit for review <select id="operations" multiple></select>
-          <small>Provider operations always require review for editors. Reviewers can apply changes directly.</small></label>
-        <details class="full">
-          <summary>Advanced settings</summary>
-          <div class="form" id="advanced"></div>
-        </details>
-        <div class="actions full"><button class="btn" type="submit">Save settings</button></div>
-      </form>
-      <form id="grant" class="panel form">
-        <h2 class="full">User grants</h2>
-        <label class="field">Jellyfin user <select id="user" required></select></label>
-        <label class="field">Role <select id="role"><option>viewer</option><option>editor</option><option>reviewer</option></select>
-          <small id="role-help"></small></label>
-        <label class="field">Libraries <select id="libraries" multiple></select>
-          <small>No selection allows every supported library the user can currently see in Jellyfin.</small></label>
-        <label class="field">Tailnet logins <input id="tailnet"><small>Separate logins with commas. Grants with these bindings can sign in only in verified Tailnet identity mode.</small></label>
-        <label class="field">Note <input id="note" maxlength="500"></label>
-        <label class="field"><span><input id="review" type="checkbox"> Require review for all changes by this editor</span></label>
-        <label class="field full" id="confirm-grant" hidden><span><input id="confirm-policy" type="checkbox"> I have checked the current ingress and review settings and confirmed this imported grant’s role, libraries and identity bindings.</span></label>
-        <div class="actions full"><button class="btn ghost" type="button" id="revoke">Revoke</button><button class="btn" type="submit">Save grant</button></div>
-      </form>
-      <section class="panel">
-        <h2>Audit and retention</h2>
-        <div class="row">
-          <label>Category <select id="category"><option>admin</option><option>security</option><option>change</option></select></label>
-          <button class="btn ghost" type="button" id="audit">Show audit</button>
-          <button class="btn ghost" type="button" id="verify">Verify chain</button>
-          <button class="btn danger" type="button" id="purge">Purge expired state</button>
-        </div>
-        <pre id="result"></pre>
-      </section>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <div class="brand"><img src="../icon.svg" width="36" height="36" alt=""> Metadata Editor</div>
+      <a class="quiet-link" href="../../web/#/configurationpage?name=MetadataEditorSettings">Jellyfin setup</a>
+    </div>
+  </header>
+
+  <main class="shell" id="main">
+    <div class="intro">
+      <h1>Administration</h1>
+      <p>Manage who can edit your Jellyfin libraries, what needs review, and how long activity is kept.</p>
+    </div>
+
+    <section class="surface loading" id="load-state" aria-label="Administration status">
+      <p id="status" class="feedback" role="status">Loading administration…</p>
+      <div class="actions" id="load-actions" hidden>
+        <a class="button secondary" href="../../web/">Open Jellyfin Web</a>
+        <button class="button secondary" id="retry" type="button">Try again</button>
+      </div>
     </section>
+    <noscript>Enable JavaScript to manage Metadata Editor.</noscript>
+
+    <div id="controls" hidden>
+      <section class="surface connection" aria-label="Editor availability">
+        <div class="connection-state">
+          <span class="state-dot" id="editor-indicator" aria-hidden="true"></span>
+          <div>
+            <strong id="editor-state"></strong>
+            <p id="editor-state-help"></p>
+          </div>
+        </div>
+        <div class="share">
+          <span id="editor-address"></span>
+          <div class="actions">
+            <button type="button" class="button secondary" id="copy-link">Copy link</button>
+            <a class="button primary" id="editor-link" href="../" target="_blank" rel="noopener noreferrer">Open editor</a>
+          </div>
+          <p id="copy-status" class="feedback" role="status"></p>
+        </div>
+      </section>
+
+      <nav class="sections" aria-label="Management sections">
+        <a href="#access" aria-current="page">User access</a>
+        <a href="#settings">Settings</a>
+        <a href="#audit">Audit log</a>
+      </nav>
+
+      <section id="view-access" class="access-layout" aria-label="User access">
+        <section class="surface accounts" aria-labelledby="accounts-title">
+          <div class="card-header">
+            <h2 id="accounts-title">Jellyfin accounts</h2>
+            <label class="sr-only" for="user-search">Search users</label>
+            <input id="user-search" type="search" placeholder="Search users" autocomplete="off">
+          </div>
+          <ul id="user-list" class="user-list"></ul>
+          <p id="no-users" class="empty" hidden>No matching accounts.</p>
+        </section>
+
+        <section class="surface grant-card" aria-labelledby="grant-title">
+          <div class="card-header">
+            <h2 id="grant-title" tabindex="-1">Library access</h2>
+            <p id="grant-status">Choose a Jellyfin account to manage its access.</p>
+          </div>
+          <form id="grant" novalidate hidden>
+            <fieldset id="grant-fields" class="form-content">
+              <fieldset>
+                <legend>Role</legend>
+                <div class="choices roles" id="roles">
+                  <label class="choice"><input type="radio" name="role" value="viewer" checked>
+                    <span><strong>Viewer</strong><small>Browse media and view its history.</small></span>
+                  </label>
+                  <label class="choice"><input type="radio" name="role" value="editor">
+                    <span><strong>Editor</strong><small>Edit metadata and artwork. Follows the review policy.</small></span>
+                  </label>
+                  <label class="choice"><input type="radio" name="role" value="reviewer">
+                    <span><strong>Reviewer</strong><small>Edit directly and approve other users’ requests.</small></span>
+                  </label>
+                </div>
+                <label class="check" id="review-option"><input id="review" type="checkbox"> Require review for every change by this editor</label>
+              </fieldset>
+              <fieldset>
+                <legend>Library access</legend>
+                <p class="help">Jellyfin still controls which items this account can see.</p>
+                <div class="choices">
+                  <label class="choice"><input type="radio" name="scope" value="all" checked>
+                    <span><strong>All visible libraries</strong><small>Includes supported libraries the user gains access to later.</small></span>
+                  </label>
+                  <label class="choice"><input type="radio" name="scope" value="selected">
+                    <span><strong>Selected libraries</strong><small>Choose the libraries this grant should include.</small></span>
+                  </label>
+                </div>
+                <div class="library-list" id="library-toggles" hidden></div>
+              </fieldset>
+              <details id="grant-options">
+                <summary>Note and Tailnet logins</summary>
+                <div class="detail-body fields">
+                  <label class="field">Note <span class="optional">(optional)</span><input id="note" maxlength="500"></label>
+                  <label class="field">Tailnet logins
+                    <input id="tailnet" aria-describedby="tailnet-help" autocomplete="off" spellcheck="false">
+                    <small id="tailnet-help">Separate logins with commas. Only fill this in for verified Tailnet identity.</small>
+                  </label>
+                </div>
+              </details>
+              <div id="confirm-grant" class="callout" hidden>
+                <strong>Imported grant needs confirmation</strong>
+                <label class="check"><input id="confirm-policy" type="checkbox"> I checked the sign-in and review settings, role, libraries, and identity bindings for this account.</label>
+              </div>
+            </fieldset>
+            <div class="form-footer">
+              <p id="grant-feedback" class="feedback" role="status"></p>
+              <div class="actions">
+                <button class="button danger" type="button" id="revoke" hidden>Revoke access</button>
+                <button class="button primary" type="submit" id="save-grant">Save access</button>
+              </div>
+            </div>
+          </form>
+        </section>
+      </section>
+
+      <section id="view-settings" aria-label="Settings" hidden>
+        <form class="surface" id="settings-form" novalidate>
+          <fieldset id="settings-fields" class="form-content">
+            <section aria-labelledby="signin-title">
+              <h2 id="signin-title">Sign-in</h2>
+              <label class="switch-row">
+                <span><strong>Enable Metadata Editor</strong><small>Allow users with a grant to sign in and use the editor.</small></span>
+                <input id="enabled" type="checkbox" class="switch">
+              </label>
+              <div class="fields">
+                <div class="field">
+                  <label for="origin">Editor HTTPS origin</label>
+                  <div class="origin-row">
+                    <input id="origin" type="url" aria-describedby="origin-help" placeholder="https://jellyfin.example.org">
+                    <button class="button secondary" type="button" id="use-origin">Use this address</button>
+                  </div>
+                  <small id="origin-help">Use the scheme, host, and optional port. Leave blank to allow any of your Jellyfin HTTPS addresses.</small>
+                </div>
+                <label class="field">Sign-in policy
+                  <select id="identity" aria-describedby="gateway">
+                    <option value="password">Jellyfin credentials over HTTPS</option>
+                    <option value="tailnet">Jellyfin credentials and verified Tailnet identity</option>
+                  </select>
+                  <small id="gateway"></small>
+                </label>
+              </div>
+            </section>
+            <fieldset class="settings-section">
+              <legend>Review policy</legend>
+              <p class="help">Choose which changes editors must send for approval. Provider refresh and identification always require review for editors. Reviewers can apply changes directly.</p>
+              <div id="operations" class="checks"></div>
+            </fieldset>
+            <details id="advanced" class="settings-section">
+              <summary>Advanced settings</summary>
+              <div id="advanced-fields" class="detail-body"></div>
+            </details>
+          </fieldset>
+          <div class="form-footer">
+            <p id="settings-feedback" class="feedback" role="status"></p>
+            <div class="actions"><button type="submit" class="button primary" id="save-settings">Save settings</button></div>
+          </div>
+        </form>
+      </section>
+
+      <section id="view-audit" class="audit-layout" aria-label="Audit log" hidden>
+        <section class="surface activity" aria-labelledby="activity-title">
+          <div class="card-header toolbar">
+            <div><h2 id="activity-title">Activity</h2><p>Inspect edits, sign-in events, and admin changes.</p></div>
+            <div class="actions">
+              <label class="sr-only" for="category">Activity category</label>
+              <select id="category">
+                <option value="admin">Administration</option>
+                <option value="change">Changes</option>
+                <option value="security">Security</option>
+              </select>
+              <button class="button secondary" id="audit" type="button">Refresh</button>
+            </div>
+          </div>
+          <p id="audit-status" class="empty" role="status"></p>
+          <ul id="audit-events" class="events"></ul>
+          <div class="form-footer" id="audit-pagination" hidden>
+            <button class="button secondary" id="older" type="button">Load older events</button>
+          </div>
+        </section>
+        <section class="surface retention" aria-labelledby="retention-title">
+          <div class="card-header"><h2 id="retention-title">Maintenance</h2></div>
+          <div class="retention-actions">
+            <div>
+              <h3>Audit integrity</h3>
+              <p class="help">Check that stored audit entries still match the recorded chain.</p>
+              <button class="button secondary" type="button" id="verify">Verify audit log</button>
+            </div>
+            <div>
+              <h3>Retention</h3>
+              <p class="help">Apply your retention settings to expired activity and artwork backups now.</p>
+              <button class="button danger" type="button" id="purge">Purge expired data</button>
+            </div>
+            <p id="result" class="feedback" role="status"></p>
+          </div>
+        </section>
+      </section>
+    </div>
+    <footer id="versions" hidden></footer>
   </main>
+
+  <dialog id="confirmation" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-message"></p>
+      <div class="actions">
+        <button class="button secondary" value="cancel" autofocus>Cancel</button>
+        <button class="button danger" id="confirm-action" value="confirm">Confirm</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

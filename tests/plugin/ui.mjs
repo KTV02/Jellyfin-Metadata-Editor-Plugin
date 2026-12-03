@@ -92,27 +92,81 @@ try {
   assert.ok(await evaluate('document.cookie.indexOf("jme_plugin_session") === -1'));
 
   const publicInfo = await evaluate(`fetch(${JSON.stringify(fixture.nativeRoot + "/System/Info/Public")}).then(response => response.json())`);
+  await evaluate("setTimeout(() => location.assign(" + JSON.stringify(fixture.url + "Administration/") + "), 30)");
+  await seen("#load-actions:not([hidden])", "Jellyfin sign-in guidance");
+  assert.match(await evaluate('document.getElementById("status").textContent'), /sign in as an administrator/);
   await evaluate(`localStorage.setItem("jellyfin_credentials", ${JSON.stringify(JSON.stringify({
     Servers: [{ Id: publicInfo.Id || publicInfo.id, AccessToken: fixture.admin }]
   }))})`);
-  await evaluate("setTimeout(() => location.assign(" + JSON.stringify(fixture.url + "Administration/") + "), 30)");
-  await delay(400);
+  await evaluate('document.getElementById("retry").click()');
   try {
     await waitFor(() => evaluate('document.getElementById("controls")?.hidden === false'), "admin state");
   } catch (error) {
     const reason = await evaluate('document.getElementById("status")?.textContent || document.title');
     throw new Error(error.message + " (" + reason + ")");
   }
-  await evaluate(`(() => {
-    const role = document.getElementById("role");
-    role.value = "reviewer";
-    role.dispatchEvent(new Event("change"));
-    if (!document.getElementById("review").disabled) throw new Error("Reviewer review checkbox enabled");
-    if (document.getElementById("pendingMaxRequests").valueAsNumber !== 300)
-      throw new Error("Advanced settings not initialized");
+  const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const searchUser = name => evaluate(`(() => {
+    const search = document.getElementById("user-search");
+    search.value = ${JSON.stringify(name)};
+    search.dispatchEvent(new Event("input"));
   })()`);
+  await send("Emulation.setDeviceMetricsOverride", { width: 1200, height: 900, deviceScaleFactor: 1, mobile: false });
+  assert.ok(await evaluate('[...document.styleSheets].some(sheet => sheet.href?.endsWith("/Administration/admin.css"))'));
+  await searchUser("Reviewer");
+  await click("#user-list .account");
+  assert.ok(await evaluate('document.getElementById("review").disabled'));
+  await searchUser("Ungrant");
+  assert.equal(await evaluate('document.querySelectorAll("#user-list .account").length'), 1);
+  await click("#user-list .account");
+  await click('input[name="role"][value="editor"]');
+  await click('input[name="scope"][value="selected"]');
+  await click("#save-grant");
+  assert.match(await evaluate('document.getElementById("grant-feedback").textContent'), /Choose at least one library/);
+  await evaluate(`[...document.querySelectorAll("#library-toggles label")]
+    .find(label => label.textContent.trim() === "Movies A").click()`);
+  await click("#review");
+  await click("#save-grant");
+  await waitFor(() => evaluate('document.getElementById("grant-feedback").textContent === "Access saved for Ungrant."'), "grant save");
+  const readTestGrant = () => evaluate(`api("state").then(state => state.grants.find(grant => grant.name === "Ungrant") || null)`);
+  const testGrant = await readTestGrant();
+  assert.equal(testGrant.role, "editor");
+  assert.equal(testGrant.reviewRequired, true);
+  assert.equal(testGrant.libraryIds.length, 1);
+  await click("#revoke");
+  await click('#confirmation button[value="cancel"]');
+  await waitFor(() => evaluate('!document.querySelector("dialog").open'), "revoke cancellation");
+  assert.deepEqual(await readTestGrant(), testGrant);
+  await click("#revoke");
+  await click("#confirm-action");
+  await waitFor(() => evaluate('document.getElementById("grant-feedback").textContent === "Access revoked for Ungrant."'), "grant revocation");
+  assert.equal(await readTestGrant(), null);
+
+  await click('.sections a[href="#settings"]');
+  await seen("#view-settings:not([hidden])", "settings section");
+  assert.equal(await evaluate('document.getElementById("pendingMaxRequests").valueAsNumber'), 300);
+  assert.equal(await evaluate('document.getElementById("uploadMaxBytes").valueAsNumber'), 15);
+  await click("#use-origin");
+  assert.equal(await evaluate('document.getElementById("origin").value'), new URL(fixture.url).origin);
+  await click("#save-settings");
+  await waitFor(() => evaluate('document.getElementById("settings-feedback").textContent === "Settings saved."'), "settings save");
+  assert.equal(await evaluate('api("state").then(state => state.settings.uploadMaxBytes)'), 15 * 1024 * 1024);
+  await evaluate('document.getElementById("origin").value = ""');
+  await click("#save-settings");
+  await waitFor(() => evaluate('document.getElementById("settings-feedback").textContent === "Settings saved."'), "restore fixture settings");
+
+  await click('.sections a[href="#audit"]');
+  await seen("#audit-events li", "readable audit activity");
+  assert.match(await evaluate('document.querySelector("#audit-events summary").textContent'), /Settings saved/);
   await evaluate('document.getElementById("verify").click()');
-  await waitFor(() => evaluate('document.getElementById("result")?.textContent.includes(\'"valid": true\')'), "audit verification");
+  await waitFor(() => evaluate('document.getElementById("result")?.textContent.startsWith("Audit chain verified.")'), "audit verification");
+  await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
+  for (const section of ["access", "settings", "audit"]) {
+    await click(`.sections a[href="#${section}"]`);
+    await seen(`#view-${section}:not([hidden])`, `mobile ${section} section`);
+    assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), section + " overflows at 360px");
+  }
+  await send("Emulation.clearDeviceMetricsOverride");
 
   // The plugin's Jellyfin dashboard page runs the setup check through Jellyfin Web's own session.
   const me = await evaluate(`fetch(${JSON.stringify(fixture.nativeRoot + "/Users/Me")}, { headers: { Authorization: 'MediaBrowser Client="Fixture", Device="Fixture", DeviceId="fixture-ui", Version="1", Token="${fixture.admin}"' } }).then(response => response.json())`);
@@ -130,7 +184,7 @@ try {
   }
   assert.ok(await evaluate('document.querySelector(".jme-setup").textContent.includes("user grant")'));
   websocket.close();
-  console.log("PASS headless Chromium login, secure HttpOnly cookie, deep link/reload, all five item tabs, administration and dashboard setup check");
+  console.log("PASS Chromium editor, responsive administration, scoped grant and revocation, settings, audit log and dashboard setup check");
 } finally {
   processBrowser.kill();
 }
