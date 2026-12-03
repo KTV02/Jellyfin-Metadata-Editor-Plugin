@@ -4,6 +4,8 @@ Full qualification for this preview targets Jellyfin Server 12.2.0 on native Deb
 
 The tested archive is `metadata-editor_1.0.1.0.zip`. Its SHA-256 is `ab37e79ca56f94e0f3502996889c23c7074c49603422cd693693b59e5ef545f2`. The archive contains the plugin assembly and `meta.json`.
 
+Release 1.0.2.0 (`metadata-editor_1.0.2.0.zip`, SHA-256 `d67a1c0964a3ff67d8015e55c1b0f9e7e947f658fd0f0de328a581d768783fdc`) adds the dashboard setup check, the plain-HTTP notice page and a catalog image. It passed the standalone and migration tests and the native fixture below with the private HTTPS catalog, the synthetic provider and Chromium. The fixture additionally checks the setup report over HTTPS, over plain HTTP and with a forwarded HTTPS header from a trusted loopback peer, its refusal for ordinary users, unauthenticated requests and API keys, the HTML notice on both editor pages over plain HTTP, and the rendered dashboard page in Chromium. The proxy-trust button was exercised against a disposable server without Known Proxies. The other rows below describe the 1.0.1.0 qualification, and 1.0.2.0 changes no editor, grant, storage or migration code.
+
 ## Test environment
 
 The native fixture ran on Debian 13 ARM64 with Jellyfin Server `12.2+deb13` (runtime `12.2.0.0`), Jellyfin Web and packaged Jellyfin FFmpeg. It used separate temporary data, config, log, cache and synthetic media. A private Linux network namespace had only loopback enabled, including a generated HTTPS certificate and a loopback HTTPS catalog and gateway. Chromium used a new profile and trusted only the generated certificate's public key for the fixture. The fixture provider and metadata saver perform no external network requests.

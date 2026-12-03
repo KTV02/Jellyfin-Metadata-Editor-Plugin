@@ -16,14 +16,25 @@ DLL = "Jellyfin.Plugin.MetadataEditor.dll"
 GUID = "b25fe03d-875b-4cb3-83de-b4b026207a65"
 NAME = "Metadata Editor"
 ABI = "12.2.0.0"
-DESCRIPTION = "Scoped metadata editing and review for Jellyfin users."
-TIMESTAMP = "2026-11-29T00:00:00Z"
+OVERVIEW = "Let Jellyfin users edit metadata in the libraries you choose, with review and undo."
+DESCRIPTION = (
+    "Grant ordinary Jellyfin users viewer, editor or reviewer access to selected libraries. "
+    "Edits are audited, can require review and can be reverted. Requires Jellyfin 12.2 on Linux and HTTPS. "
+    "Restart Jellyfin after installing or updating, then open the plugin's settings page: its setup check "
+    "detects HTTPS and reverse proxy problems and fixes the common ones for you.")
+CHANGELOG = (
+    "Setup check on the plugin settings page that detects HTTP, HTTPS and reverse proxy problems, "
+    "offers to trust the proxy and restart Jellyfin, and lists the remaining steps. "
+    "Readable HTTPS notice instead of a JSON error. Catalog icon.")
+TIMESTAMP = "2026-12-03T00:00:00Z"
+ZIP_DATE = (2026, 12, 3, 0, 0, 0)
 
 
 def args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
     parser.add_argument("--base-url", help="HTTPS directory URL where the zip and manifest will be served")
+    parser.add_argument("--image-url", help="HTTPS URL of the catalog image to list in the generated manifest")
     parser.add_argument("--build-version", help="override the next four-component version for local upgrade testing")
     parser.add_argument("--dotnet", default=os.getenv("DOTNET", "dotnet"))
     parsed = parser.parse_args()
@@ -33,6 +44,8 @@ def args():
         url = urlsplit(parsed.base_url)
         if url.scheme != "https" or not url.hostname or url.username or url.password or url.query or url.fragment:
             parser.error("--base-url must be an HTTPS directory URL without credentials, query or fragment")
+    if parsed.image_url and urlsplit(parsed.image_url).scheme != "https":
+        parser.error("--image-url must be an HTTPS URL")
     return parsed
 
 
@@ -44,9 +57,9 @@ def main():
     archive = options.output / filename
     metadata = {
         "guid": GUID, "name": NAME, "version": version, "targetAbi": ABI,
-        "description": DESCRIPTION, "overview": DESCRIPTION, "owner": "Jellyfin Metadata Editor",
+        "description": DESCRIPTION, "overview": OVERVIEW, "owner": "Jellyfin Metadata Editor",
         "category": "Metadata", "timestamp": TIMESTAMP, "status": "Active", "autoUpdate": False,
-        "changelog": "Bounded provider and metadata operations, access policy migration, and offline recovery.",
+        "changelog": CHANGELOG,
     }
     with tempfile.TemporaryDirectory(prefix="jme-build-") as tmp:
         subprocess.run([options.dotnet, "build", str(ROOT / "MetadataEditor.csproj"), "-c", "Release",
@@ -55,7 +68,7 @@ def main():
         entries = {DLL: (Path(tmp) / DLL).read_bytes(), "meta.json": (json.dumps(metadata, indent=2) + "\n").encode()}
         with ZipFile(archive, "w", ZIP_DEFLATED, compresslevel=9) as zip_file:
             for name, contents in entries.items():
-                info = ZipInfo(name, (2026, 11, 29, 0, 0, 0))
+                info = ZipInfo(name, ZIP_DATE)
                 info.compress_type = ZIP_DEFLATED
                 info.create_system = 3
                 info.external_attr = 0o100644 << 16
@@ -65,6 +78,8 @@ def main():
     (options.output / (filename + ".sha256")).write_text(f"{sha}  {filename}\n")
     if options.base_url:
         manifest = {key: metadata[key] for key in ("guid", "name", "description", "overview", "owner", "category")}
+        if options.image_url:
+            manifest["imageUrl"] = options.image_url
         manifest["versions"] = [{
             "version": version, "targetAbi": ABI, "timestamp": TIMESTAMP,
             "sourceUrl": options.base_url.rstrip("/") + "/" + filename,

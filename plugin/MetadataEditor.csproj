@@ -5,7 +5,7 @@
     <RootNamespace>Jellyfin.Plugin.MetadataEditor</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.0.1.0</Version>
+    <Version>1.0.2.0</Version>
     <JellyfinVersion Condition="'$(JellyfinVersion)' == ''">12.2.0</JellyfinVersion>
     <Deterministic>true</Deterministic>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
@@ -18,6 +18,7 @@
     <PackageReference Include="SkiaSharp" Version="[3.119.4]" ExcludeAssets="runtime" />
     <EmbeddedResource Include="../app/static/*" LogicalName="Editor.%(Filename)%(Extension)" />
     <EmbeddedResource Include="dashboard.html" LogicalName="Jellyfin.Plugin.MetadataEditor.dashboard.html" />
+    <EmbeddedResource Include="dashboard.js" LogicalName="Jellyfin.Plugin.MetadataEditor.dashboard.js" />
     <EmbeddedResource Include="admin.js" LogicalName="Editor.admin.js" />
     <EmbeddedResource Include="admin.html" LogicalName="Editor.admin.html" />
     <EmbeddedResource Include="schema.sql" LogicalName="Editor.schema.sql" />

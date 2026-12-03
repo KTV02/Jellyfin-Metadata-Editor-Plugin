@@ -3,7 +3,12 @@ using System.Text.Json.Nodes;
 using Jellyfin.Data;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
+using System.Net;
+using System.Net.Sockets;
 using MediaBrowser.Common.Api;
+using MediaBrowser.Common.Configuration;
+using MediaBrowser.Common.Net;
+using MediaBrowser.Controller;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -22,11 +27,11 @@ public sealed class AdminController(IServiceProvider services) : ControllerBase
     private EditorSessions Sessions => services.GetRequiredService<EditorSessions>();
     private static readonly SemaphoreSlim Policy = new(1);
 
-    private User Administrator()
+    private User Administrator(bool requireHttps = true)
     {
-        if (!Access.Supported)
+        if (requireHttps && !Access.Supported)
             throw EditorError.Unavailable();
-        if (!EditorSessions.SecureTransport(HttpContext))
+        if (requireHttps && !EditorSessions.SecureTransport(HttpContext))
             throw EditorError.Forbidden();
         // These claim names are supplied by Jellyfin 12.2's authenticated
         // principal. The elevation policy also permits API keys.
@@ -54,6 +59,55 @@ public sealed class AdminController(IServiceProvider services) : ControllerBase
                 role = grant.Role, reviewRequired = grant.ReviewRequired, libraryIds = grant.LibraryIds.Select(id => id.ToString("N")),
                 tailnetLogins = grant.TailnetLogins, note = grant.Note, withheld = State.GrantWithheld(grant.UserId) }).ToArray()
         });
+    }
+
+    // Read-only setup check for the plugin's dashboard page. It deliberately
+    // works over plain HTTP so it can explain why the HTTPS-only pages refuse
+    // the connection. It reports only what an administrator can already see
+    // in Jellyfin's networking settings and their own request.
+    [HttpGet("setup")]
+    public IActionResult Setup()
+    {
+        Administrator(requireHttps: false);
+        var network = services.GetRequiredService<IConfigurationManager>().GetNetworkConfiguration();
+        var host = services.GetRequiredService<IServerApplicationHost>();
+        var peer = HttpContext.Connection.RemoteIpAddress is { } ip && ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : HttpContext.Connection.RemoteIpAddress;
+        var forwarded = Request.Headers["X-Forwarded-Proto"].ToString().Split(',')[0].Trim().ToLowerInvariant();
+        var settings = EditorAccess.Settings;
+        return Ok(new
+        {
+            plugin = Plugin.PluginVersion, server = Access.ServerVersion, supported = Access.Supported, ready = State.Ready(),
+            pendingRestart = host.HasPendingRestart,
+            https = Request.IsHttps,
+            origin = $"{Request.Scheme}://{Request.Host}",
+            peer = peer?.ToString(), peerKind = PeerKind(peer),
+            forwardedProto = forwarded is "http" or "https" ? forwarded : forwarded.Length == 0 ? null : "other",
+            // Jellyfin ignores forwarded headers while Known Proxies is empty.
+            // Otherwise ASP.NET also trusts loopback by default.
+            peerTrusted = peer is not null && network.KnownProxies.Length != 0 && (IPAddress.IsLoopback(peer) || TrustedProxy(network.KnownProxies, peer)),
+            knownProxies = network.KnownProxies.Length,
+            jellyfinHttps = network.EnableHttps && !string.IsNullOrEmpty(network.CertificatePath),
+            httpsPort = network.InternalHttpsPort,
+            enabled = settings.Enabled, publicOrigin = settings.PublicOrigin, requireTailnetIdentity = settings.RequireTailnetIdentity,
+            grants = Access.Supported && State.Ready() ? State.Grants().Length : 0
+        });
+    }
+
+    private static bool TrustedProxy(string[] known, IPAddress peer) => known.Any(entry =>
+        IPAddress.TryParse(entry, out var address) ? (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).Equals(peer)
+        : System.Net.IPNetwork.TryParse(entry, out var range) && range.Contains(peer));
+
+    private static string PeerKind(IPAddress? address)
+    {
+        if (address is null)
+            return "unknown";
+        if (IPAddress.IsLoopback(address))
+            return "loopback";
+        var b = address.GetAddressBytes();
+        if (address.AddressFamily == AddressFamily.InterNetwork)
+            return b[0] == 100 && (b[1] & 0xC0) == 64 ? "tailnet"
+                : b[0] == 10 || (b[0] == 172 && (b[1] & 0xF0) == 16) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254) ? "private" : "public";
+        return (b[0] & 0xFE) == 0xFC || address.IsIPv6LinkLocal ? "private" : "public";
     }
 
     [EditorPolicyControl]

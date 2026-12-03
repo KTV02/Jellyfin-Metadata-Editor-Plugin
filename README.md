@@ -2,7 +2,7 @@
 
 Give ordinary Jellyfin users permission to edit metadata in selected libraries. Users sign in with their Jellyfin accounts. Administrators decide who can browse, edit or review changes. The editor keeps a history and offers **Revert** for eligible changes.
 
-## Install the 1.0.1.0 preview
+## Install the 1.0.2.0 preview
 
 This release was fully qualified on **Jellyfin Server 12.2.0 on native Debian 13 ARM64**. You need a Jellyfin administrator account, an ordinary account for testing, and Jellyfin Web served over HTTPS with a trusted certificate.
 
@@ -12,8 +12,8 @@ This release was fully qualified on **Jellyfin Server 12.2.0 on native Debian 13
    https://raw.githubusercontent.com/KTV02/Jellyfin-Metadata-Editor-Plugin/main/manifest.json
    ```
 
-2. Open **Catalog → Metadata Editor**, select **1.0.1.0**, install it, and restart Jellyfin.
-3. Open **Dashboard → Plugins → My Plugins → Metadata Editor → Manage editor access and state**. Set **Editor HTTPS origin** to your Jellyfin scheme, host and optional port. Select **Jellyfin credentials over HTTPS**, enable editor sign-in and editing, and save settings.
+2. Open **Catalog → Metadata Editor**, select **1.0.2.0** and install it. Jellyfin lists the plugin as **Restart** under **My Plugins** until you restart the server, so restart Jellyfin now.
+3. Open **Dashboard → Plugins → My Plugins → Metadata Editor** and select **Settings**. The setup check there inspects your connection and server. It tells you when Jellyfin sees the connection as plain HTTP, and if a reverse proxy or Tailscale Serve already provides HTTPS it offers to add that proxy to Jellyfin's **Known Proxies** and restart Jellyfin for you. When it reports **HTTPS works**, open **Manage editor access and state**, select **Jellyfin credentials over HTTPS**, make sure editor sign-in and editing is enabled, and save settings. **Editor HTTPS origin** can stay empty unless you want to restrict sign-in to one address.
 4. Under **User grants**, choose your ordinary Jellyfin user, select **editor**, and select one library that user can access. Save the grant. An empty library selection permits all supported libraries visible to that user.
 5. Copy **Open Metadata Editor** and sign in there with the ordinary account. Open an item in the permitted library, change a supported field and save. For a test with an immediate result, choose a field that the configured policy allows without review. Find the edit in the item's **History**, select **Revert**, and confirm.
 
@@ -21,11 +21,11 @@ See the [installation and administration guide](docs/plugin-installation.md) for
 
 ## Downloads and compatibility
 
-- [GitHub prerelease](https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/tag/plugin-v1.0.1.0)
-- [Plugin ZIP](https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/download/plugin-v1.0.1.0/metadata-editor_1.0.1.0.zip)
-- [SHA-256 file](https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/download/plugin-v1.0.1.0/metadata-editor_1.0.1.0.zip.sha256)
+- [GitHub prerelease](https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/tag/plugin-v1.0.2.0)
+- [Plugin ZIP](https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/download/plugin-v1.0.2.0/metadata-editor_1.0.2.0.zip)
+- [SHA-256 file](https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/download/plugin-v1.0.2.0/metadata-editor_1.0.2.0.zip.sha256)
 
-Save both files in the same directory and run `sha256sum -c metadata-editor_1.0.1.0.zip.sha256`. The expected SHA-256 is `ab37e79ca56f94e0f3502996889c23c7074c49603422cd693693b59e5ef545f2`. Jellyfin uses the manifest's MD5 field for its catalog compatibility check.
+Save both files in the same directory and run `sha256sum -c metadata-editor_1.0.2.0.zip.sha256`. The expected SHA-256 is `d67a1c0964a3ff67d8015e55c1b0f9e7e947f658fd0f0de328a581d768783fdc`. Jellyfin uses the manifest's MD5 field for its catalog compatibility check.
 
 The official Jellyfin 12.2 ARM64 image's userland was exercised in an isolated chroot. Docker Engine and Compose lifecycle, native x86-64, and live Tailscale Serve remain unverified. The plugin runtime permits Linux ARM64 and x86-64 on exactly Jellyfin 12.2.0. Later Jellyfin versions may show the catalog entry because the catalog ABI is a minimum, but they are outside the runtime gate. See the [verification record](docs/plugin-verification.md) for coverage and reproduction commands.
 

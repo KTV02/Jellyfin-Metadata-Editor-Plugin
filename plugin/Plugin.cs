@@ -43,7 +43,7 @@ public sealed class Plugin
     public Plugin(IApplicationPaths paths, IXmlSerializer serializer) : base(paths, serializer) => Instance = this;
     public override string Name => "Metadata Editor";
     public override Guid Id => new("b25fe03d-875b-4cb3-83de-b4b026207a65");
-    public override string Description => "Scoped metadata editing and review for Jellyfin users.";
+    public override string Description => "Let Jellyfin users edit metadata in the libraries you choose, with review and undo.";
 
     // The host's generic configuration endpoint also accepts API keys.
     // Settings changes enter through the plugin's human-admin endpoint.
@@ -80,7 +80,10 @@ public sealed class Plugin
     }
 
     public IEnumerable<PluginPageInfo> GetPages() =>
-        [new() { Name = "MetadataEditorSettings", EmbeddedResourcePath = "Jellyfin.Plugin.MetadataEditor.dashboard.html" }];
+        [
+            new() { Name = "MetadataEditorSettings", EmbeddedResourcePath = "Jellyfin.Plugin.MetadataEditor.dashboard.html" },
+            new() { Name = "MetadataEditorSettingsJs", EmbeddedResourcePath = "Jellyfin.Plugin.MetadataEditor.dashboard.js" }
+        ];
 }
 
 public sealed class Registration : IPluginServiceRegistrator

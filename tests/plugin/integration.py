@@ -306,6 +306,24 @@ class Fixture:
         assert overview["ready"] and overview["supported"] and overview["grants"] == []
         resource, _ = self.call("GET", "/web/ConfigurationPage?name=MetadataEditorSettings", **self.admin)
         assert b"Metadata Editor" in resource
+        assert b"__plugin/MetadataEditorSettingsJs" in resource
+        script, _ = self.call("GET", "/web/ConfigurationPage?name=MetadataEditorSettingsJs", **self.admin)
+        assert b"MetadataEditor/admin/setup" in script
+        setup, _ = self.editor("GET", "/admin/setup", **self.admin)
+        assert setup["https"] and setup["supported"] and setup["ready"] and setup["grants"] == 0 and setup["peerKind"] == "loopback"
+        setup, _ = self.editor("GET", "/admin/setup", plain=True, **self.admin)
+        assert not setup["https"] and setup.get("forwardedProto") is None and setup["jellyfinHttps"] and setup["knownProxies"] == 1
+        assert setup["peer"] == "127.0.0.1" and setup["peerTrusted"] and setup["httpsPort"] == self.tls_port
+        setup, _ = self.editor("GET", "/admin/setup", plain=True, headers={"X-Forwarded-Proto": "https"}, **self.admin)
+        # A trusted proxy's header is consumed by Jellyfin's forwarded-header middleware.
+        assert setup["https"] and setup["origin"].startswith("https://")
+        self.editor("GET", "/admin/setup", status=(401, 403), plain=True)
+        self.editor("GET", "/admin/setup", status=403, plain=True, **ordinary_token)
+        self.editor("GET", "/admin/setup", status=403, token=api_key)
+        for page in (editor_base, editor_base + "Administration/"):
+            notice, notice_headers = self.call("GET", page, status=403, plain=True)
+            assert b"Metadata Editor needs HTTPS" in notice and notice_headers.get_content_type() == "text/html"
+            assert b"configurationpage?name=MetadataEditorSettings" in notice
 
         visible = self.items["Fixture Visible"]
         blocked = self.items["Fixture Blocked"]

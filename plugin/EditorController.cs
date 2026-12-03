@@ -27,7 +27,8 @@ public sealed class EditorController(IServiceProvider services) : ControllerBase
     [HttpGet("")]
     public IActionResult Index()
     {
-        EnsureHttpsPage();
+        if (HttpsRequiredPage() is { } refused)
+            return refused;
         if (!Request.Path.Value!.EndsWith('/'))
             return LocalRedirect(Request.PathBase + Request.Path + "/");
         return Asset("index.html", "text/html");
@@ -49,7 +50,8 @@ public sealed class EditorController(IServiceProvider services) : ControllerBase
     [HttpGet("Administration")]
     public IActionResult Administration()
     {
-        EnsureHttpsPage();
+        if (HttpsRequiredPage() is { } refused)
+            return refused;
         if (!Request.Path.Value!.EndsWith('/'))
             return LocalRedirect(Request.PathBase + Request.Path + "/");
         return Asset("admin.html", "text/html");
@@ -59,10 +61,29 @@ public sealed class EditorController(IServiceProvider services) : ControllerBase
     [HttpGet("Administration/admin.js")]
     public IActionResult AdminScript() => Asset("admin.js", "text/javascript");
 
-    private void EnsureHttpsPage()
+    // Browsers navigating here over plain HTTP get a readable explanation and
+    // a link to the setup check on the plugin's Jellyfin dashboard page.
+    private ContentResult? HttpsRequiredPage()
     {
-        if (!EditorSessions.SecureTransport(HttpContext))
-            throw new EditorError(403, "https_required", "Open Metadata Editor using your Jellyfin HTTPS address.");
+        if (EditorSessions.SecureTransport(HttpContext))
+            return null;
+        var setup = System.Net.WebUtility.HtmlEncode(Request.PathBase + "/web/#/configurationpage?name=MetadataEditorSettings");
+        var styles = System.Net.WebUtility.HtmlEncode(Request.PathBase + "/MetadataEditor/app.css");
+        return new ContentResult
+        {
+            StatusCode = 403, ContentType = "text/html; charset=utf-8",
+            Content = $$"""
+                <!doctype html>
+                <html lang="en">
+                <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+                <title>Metadata Editor needs HTTPS</title><link rel="stylesheet" href="{{styles}}"></head>
+                <body><main class="main"><h1>Metadata Editor needs HTTPS</h1>
+                <p>Jellyfin received this request over plain HTTP. Editor sign-in and administration only work when Jellyfin itself sees an HTTPS connection.</p>
+                <p>If your browser already shows an <strong>https://</strong> address, a reverse proxy or Tailscale Serve is handling HTTPS and Jellyfin does not trust it yet.</p>
+                <p>Sign in to Jellyfin Web as an administrator and open <a href="{{setup}}">Dashboard → Plugins → Metadata Editor</a>. The setup check there detects your situation and can fix the common cases.</p>
+                </main></body></html>
+                """
+        };
     }
 
     private FileStreamResult Asset(string name, string mime) =>

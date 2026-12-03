@@ -113,8 +113,24 @@ try {
   })()`);
   await evaluate('document.getElementById("verify").click()');
   await waitFor(() => evaluate('document.getElementById("result")?.textContent.includes(\'"valid": true\')'), "audit verification");
+
+  // The plugin's Jellyfin dashboard page runs the setup check through Jellyfin Web's own session.
+  const me = await evaluate(`fetch(${JSON.stringify(fixture.nativeRoot + "/Users/Me")}, { headers: { Authorization: 'MediaBrowser Client="Fixture", Device="Fixture", DeviceId="fixture-ui", Version="1", Token="${fixture.admin}"' } }).then(response => response.json())`);
+  await evaluate(`localStorage.setItem("jellyfin_credentials", ${JSON.stringify(JSON.stringify({
+    Servers: [{ Id: publicInfo.Id || publicInfo.id, AccessToken: fixture.admin, UserId: me.Id || me.id,
+      ManualAddress: fixture.nativeRoot, LastConnectionMode: 2, DateLastAccessed: Date.now() }]
+  }))})`);
+  await evaluate("setTimeout(() => location.assign(" + JSON.stringify(fixture.nativeRoot + "/web/#/configurationpage?name=MetadataEditorSettings") + "), 30)");
+  await delay(400);
+  try {
+    await waitFor(() => evaluate('[...document.querySelectorAll(".jme-setup h3")].some(heading => heading.textContent.includes("HTTPS works"))'), "dashboard setup check");
+  } catch (error) {
+    const reason = await evaluate('(document.querySelector(".jme-setup")?.textContent || document.title + " " + location.href).slice(0, 300)');
+    throw new Error(error.message + " (" + reason + ")");
+  }
+  assert.ok(await evaluate('document.querySelector(".jme-setup").textContent.includes("user grant")'));
   websocket.close();
-  console.log("PASS headless Chromium login, secure HttpOnly cookie, deep link/reload, all five item tabs and administration");
+  console.log("PASS headless Chromium login, secure HttpOnly cookie, deep link/reload, all five item tabs, administration and dashboard setup check");
 } finally {
   processBrowser.kill();
 }
