@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/KTV02/Jellyfin-Metadata-Editor-Plugin/main/images/logo.png",
     "versions": [
       {
+        "version": "1.0.4.0",
+        "targetAbi": "12.2.0.0",
+        "timestamp": "2026-12-03T22:33:55Z",
+        "sourceUrl": "https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/download/plugin-v1.0.4.0/metadata-editor_1.0.4.0.zip",
+        "checksum": "5b158fd0d35c744c0f584c44e1276084",
+        "changelog": "Show the shareable editor address and a Copy link button directly in Jellyfin plugin settings."
+      },
+      {
         "version": "1.0.3.0",
         "targetAbi": "12.2.0.0",
         "timestamp": "2026-12-03T22:14:22Z",

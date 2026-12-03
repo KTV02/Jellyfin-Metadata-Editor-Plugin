@@ -12,28 +12,28 @@ In Jellyfin Web, go to **Dashboard → Plugins → Repositories** and add a repo
 https://raw.githubusercontent.com/KTV02/Jellyfin-Metadata-Editor-Plugin/main/manifest.json
 ```
 
-Under **Catalog**, open **Metadata Editor**, select **1.0.3.0** and install. Jellyfin shows the plugin with status **Restart** until the server restarts. Restart Jellyfin, then open the plugin under **My Plugins** and select **Settings**. The setup check on that page reports whether Jellyfin sees your connection as HTTPS and lists the remaining steps. Follow **Manage editor access and state** once it reports **HTTPS works**.
+Under **Catalog**, open **Metadata Editor**, select **1.0.4.0** and install. Jellyfin shows the plugin with status **Restart** until the server restarts. Restart Jellyfin, then open the plugin under **My Plugins** and select **Settings**. The setup check on that page reports whether Jellyfin sees your connection as HTTPS and lists the remaining steps. Follow **Manage editor access and state** once it reports **HTTPS works**.
 
-The **Repository** link that Jellyfin shows for an installed plugin is the catalog manifest URL, so it opens `manifest.json`. That is expected. The project page is linked above. [Prerelease](https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/tag/plugin-v1.0.3.0)
+The **Repository** link that Jellyfin shows for an installed plugin is the catalog manifest URL, so it opens `manifest.json`. That is expected. The project page is linked above. [Prerelease](https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/tag/plugin-v1.0.4.0)
 
 ## Install the archive manually
 
-Download the ZIP and its matching SHA-256 file to the same directory. The expected SHA-256 is `ece886363d89070b6d2c8f2d078926d420664c2cdff5655a039e2f36334e58dc`. [Plugin ZIP](https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/download/plugin-v1.0.3.0/metadata-editor_1.0.3.0.zip) · [SHA-256 file](https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/download/plugin-v1.0.3.0/metadata-editor_1.0.3.0.zip.sha256)
+Download the ZIP and its matching SHA-256 file to the same directory. The expected SHA-256 is `94524e2b74a6aa7f659384a90c658ad595f5f30aeedf3aaf1ea8b2c3992560d1`. [Plugin ZIP](https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/download/plugin-v1.0.4.0/metadata-editor_1.0.4.0.zip) · [SHA-256 file](https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/download/plugin-v1.0.4.0/metadata-editor_1.0.4.0.zip.sha256)
 
 1. Find the server version in **Dashboard → General** and the program data directory in the startup log. Native Debian installations commonly use `/var/lib/jellyfin`. The official container commonly uses `/config`. Inside a container, identify the matching persistent host mount before copying the files. [Jellyfin configuration](https://jellyfin.org/docs/general/administration/configuration/) · [Official container](https://jellyfin.org/docs/general/installation/container/)
 2. Verify the SHA-256 file beside the zip. Stop Jellyfin, then extract into a new versioned directory under its program data `plugins` folder. Use the Jellyfin service account or the UID and GID configured on the official container. The runtime must be able to read the directory and write below its program data root.
 
    ```sh
-   sha256sum -c metadata-editor_1.0.3.0.zip.sha256
+   sha256sum -c metadata-editor_1.0.4.0.zip.sha256
    jf_data=/var/lib/jellyfin
-   install_dir="$jf_data/plugins/Metadata Editor_1.0.3.0"
+   install_dir="$jf_data/plugins/Metadata Editor_1.0.4.0"
    mkdir -p "$jf_data/plugins"
    mkdir "$install_dir"
-   unzip metadata-editor_1.0.3.0.zip -d "$install_dir"
+   unzip metadata-editor_1.0.4.0.zip -d "$install_dir"
    ```
 
    For a bind-mounted official container, set `jf_data` to the host directory mounted at `/config`. For a named volume, use the commands below.
-3. Start Jellyfin and open **Dashboard → Plugins → My Plugins → Metadata Editor** on HTTPS. The startup log should show `Loaded plugin: Metadata Editor 1.0.3.0`. Select **Settings** for the setup check, then follow **Manage editor access and state** to open administration. [Jellyfin plugin installation](https://jellyfin.org/docs/general/server/plugins/)
+3. Start Jellyfin and open **Dashboard → Plugins → My Plugins → Metadata Editor** on HTTPS. The startup log should show `Loaded plugin: Metadata Editor 1.0.4.0`. Select **Settings** for the setup check, then follow **Manage editor access and state** to open administration. [Jellyfin plugin installation](https://jellyfin.org/docs/general/server/plugins/)
 
 To build the two-file zip from source, run `python3 plugin/package.py` with Python 3.11+ and .NET SDK 10.0.404. Set `DOTNET` if the executable is outside PATH. Output defaults to `plugin/dist/`. For a private catalog, add `--base-url https://artifacts.example.org/jellyfin --output /path/to/private-artifacts`. Serve the generated manifest and unchanged zip together over HTTPS trusted by Jellyfin, then add the manifest URL in **Dashboard → Plugins → Repositories**. The catalog uses Jellyfin's compatibility checksum. Check the SHA-256 out of band.
 
@@ -46,7 +46,7 @@ Run this block with the existing Jellyfin service running, from the directory wh
 ```sh
 (
   set -eu
-  archive=metadata-editor_1.0.3.0.zip
+  archive=metadata-editor_1.0.4.0.zip
   sha256sum -c "$archive.sha256"
   container=$(docker compose ps -q jellyfin)
   image=$(docker inspect --format '{{.Image}}' "$container")
@@ -63,7 +63,7 @@ Run this block with the existing Jellyfin service running, from the directory wh
     --mount "type=volume,src=$jf_volume,dst=/config,volume-nocopy" \
     --mount "type=bind,src=$stage,dst=/plugin-archive,readonly" \
     "$image" -ec '
-      install_dir="/config/plugins/Metadata Editor_1.0.3.0"
+      install_dir="/config/plugins/Metadata Editor_1.0.4.0"
       umask 022
       mkdir -p /config/plugins
       mkdir "$install_dir"
@@ -127,7 +127,7 @@ Stop Jellyfin before making or restoring a backup. Use the Jellyfin service user
 
 ```sh
 plugin/rollback.py --server-stopped --program-data /var/lib/jellyfin \
-  backup /path/to/private/metadata-editor-before-update --version 1.0.3.0
+  backup /path/to/private/metadata-editor-before-update --version 1.0.4.0
 
 plugin/rollback.py --server-stopped --program-data /var/lib/jellyfin \
   restore /path/to/private/metadata-editor-before-update

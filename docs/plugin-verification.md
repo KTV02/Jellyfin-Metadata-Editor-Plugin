@@ -8,6 +8,8 @@ Release 1.0.2.0 (`metadata-editor_1.0.2.0.zip`, SHA-256 `089a9c96b45fa76528ea31c
 
 Release 1.0.3.0 redesigns the administration page. The published ZIP has SHA-256 `ece886363d89070b6d2c8f2d078926d420664c2cdff5655a039e2f36334e58dc`. Its native ARM64 Chromium check covered the sign-in guidance, account search, an explicitly scoped grant, rejection of an empty selected-library grant, revocation confirmation, settings persistence, readable audit activity, and the Jellyfin dashboard setup check. The browser exercised all three administration sections at a 360-pixel viewport width. The release workflow passed 72 standalone tests and 4 migration and rollback tests.
 
+Release 1.0.4.0 shows the shareable editor address on Jellyfin’s plugin settings page. The published ZIP has SHA-256 `94524e2b74a6aa7f659384a90c658ad595f5f30aeedf3aaf1ea8b2c3992560d1`. Chromium on native Jellyfin 12.2.0 ARM64 verified that the displayed address, editor link, and clipboard value include the Base URL and that the link honors a configured HTTPS origin. The release workflow passed all 76 Python tests.
+
 ## Test environment
 
 The native fixture ran on Debian 13 ARM64 with Jellyfin Server `12.2+deb13` (runtime `12.2.0.0`), Jellyfin Web and packaged Jellyfin FFmpeg. It used separate temporary data, config, log, cache and synthetic media. A private Linux network namespace had only loopback enabled, including a generated HTTPS certificate and a loopback HTTPS catalog and gateway. Chromium used a new profile and trusted only the generated certificate's public key for the fixture. The fixture provider and metadata saver perform no external network requests.
