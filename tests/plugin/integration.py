@@ -347,6 +347,9 @@ class Fixture:
                 "admin": self.admin["token"], "password": self.password, "item": visible,
                 "spki": self.spki, "noSandbox": os.geteuid() == 0
             }), text=True, check=True)
+            # The browser and the API fixture share a loopback address. Start the
+            # API checks with a fresh request budget after the browser workflow.
+            self.restart()
 
         self.editor("POST", "/api/login", {"username": "Bound", "password": self.password},
                     headers={"Tailscale-User-Login": "fixture@example.invalid"}, status=401)

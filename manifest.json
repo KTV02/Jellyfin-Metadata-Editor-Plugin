@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/KTV02/Jellyfin-Metadata-Editor-Plugin/main/images/logo.png",
     "versions": [
       {
+        "version": "1.0.3.0",
+        "targetAbi": "12.2.0.0",
+        "timestamp": "2026-12-03T22:14:22Z",
+        "sourceUrl": "https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/download/plugin-v1.0.3.0/metadata-editor_1.0.3.0.zip",
+        "checksum": "39ffe021bbdf94d747389cc2709c24b3",
+        "changelog": "Redesigned administration with searchable users, clearer roles and library grants, grouped settings, and a readable audit log."
+      },
+      {
         "version": "1.0.2.0",
         "targetAbi": "12.2.0.0",
         "timestamp": "2026-12-03T00:00:00Z",
