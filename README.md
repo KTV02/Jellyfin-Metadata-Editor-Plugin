@@ -25,7 +25,7 @@ See the [installation and administration guide](docs/plugin-installation.md) for
 - [Plugin ZIP](https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/download/plugin-v1.0.2.0/metadata-editor_1.0.2.0.zip)
 - [SHA-256 file](https://github.com/KTV02/Jellyfin-Metadata-Editor-Plugin/releases/download/plugin-v1.0.2.0/metadata-editor_1.0.2.0.zip.sha256)
 
-Save both files in the same directory and run `sha256sum -c metadata-editor_1.0.2.0.zip.sha256`. The expected SHA-256 is `d67a1c0964a3ff67d8015e55c1b0f9e7e947f658fd0f0de328a581d768783fdc`. Jellyfin uses the manifest's MD5 field for its catalog compatibility check.
+Save both files in the same directory and run `sha256sum -c metadata-editor_1.0.2.0.zip.sha256`. The expected SHA-256 is `089a9c96b45fa76528ea31c165be3431469801df860c1b9265b7781e7719f67e`. Jellyfin uses the manifest's MD5 field for its catalog compatibility check.
 
 The official Jellyfin 12.2 ARM64 image's userland was exercised in an isolated chroot. Docker Engine and Compose lifecycle, native x86-64, and live Tailscale Serve remain unverified. The plugin runtime permits Linux ARM64 and x86-64 on exactly Jellyfin 12.2.0. Later Jellyfin versions may show the catalog entry because the catalog ABI is a minimum, but they are outside the runtime gate. See the [verification record](docs/plugin-verification.md) for coverage and reproduction commands.
 
